@@ -1,10 +1,10 @@
 import discord
-from typing import Optional, List
 
 class HelpDropdown(discord.ui.Select):
     def __init__(self):
         options = [
             discord.SelectOption(label="Task Management", description="Create and manage tasks/goals", emoji="🎯", value="tasks"),
+            discord.SelectOption(label="Plane Notifications", description="Link Plane account and manage DM alerts", emoji="🔔", value="plane"),
             discord.SelectOption(label="Meetings", description="Schedule and view team meetings", emoji="📅", value="meetings"),
             discord.SelectOption(label="Management & Wings", description="Wing Master and Admin tools", emoji="🛠️", value="management"),
             discord.SelectOption(label="Tracking & Analytics", description="Scores and dashboards", emoji="📊", value="analytics"),
@@ -32,6 +32,15 @@ class HelpDropdown(discord.ui.Select):
                 "**/deletetask** - Delete a task or target (Creator/Admin only)."
             )
             
+        elif value == "plane":
+            embed.title = "🔔 Plane Notifications Commands"
+            embed.description = (
+                "**/link [code]** - Link your Discord account to Plane using a code from Profile -> Notifications.\n"
+                "**/unlink** - Disconnect your Discord account from Plane notifications.\n"
+                "**/notifications** - View your linked status, delivery mode, and pause or resume alerts.\n"
+                "**/setwingchannel <wing> [channel]** - Bind a Discord channel to a Plane Wing (Wing Master / Admin)."
+            )
+
         elif value == "meetings":
             embed.title = "📅 Meeting Commands"
             embed.description = (

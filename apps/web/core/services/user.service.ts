@@ -15,6 +15,8 @@ import type {
   IUserProfileProjectSegregation,
   IUserSettings,
   IUserEmailNotificationSettings,
+  IDiscordNotificationSettings,
+  IDiscordLinkCodeResponse,
   TIssuesResponse,
   TUserProfile,
   IEmailCheckResponse,
@@ -139,6 +141,58 @@ export class UserService extends APIService {
 
   async updateCurrentUserEmailNotificationSettings(data: Partial<IUserEmailNotificationSettings>): Promise<any> {
     return this.patch("/api/users/me/notification-preferences/", data)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async getCurrentUserDiscordNotificationSettings(): Promise<IDiscordNotificationSettings> {
+    return this.get("/api/vj-startups/users/me/discord/")
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async updateCurrentUserDiscordNotificationSettings(
+    data: Partial<IDiscordNotificationSettings>
+  ): Promise<IDiscordNotificationSettings> {
+    return this.patch("/api/vj-startups/users/me/discord/", data)
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async generateDiscordLinkCode(): Promise<IDiscordLinkCodeResponse> {
+    return this.post("/api/vj-startups/users/me/discord/link-code/")
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async linkDiscordByUsername(discord_username: string): Promise<IDiscordNotificationSettings> {
+    return this.post("/api/vj-startups/users/me/discord/link-username/", { discord_username })
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async sendTestDiscordNotification(
+    target?: "wing_channel" | "dm"
+  ): Promise<{ message: string; discord: IDiscordNotificationSettings }> {
+    return this.post("/api/vj-startups/users/me/discord/test/", target ? { target } : {})
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  async unlinkDiscordAccount(): Promise<IDiscordNotificationSettings> {
+    return this.delete("/api/vj-startups/users/me/discord/")
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;

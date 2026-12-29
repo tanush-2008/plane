@@ -31,6 +31,7 @@ from celery import shared_task
 from bs4 import BeautifulSoup
 
 from plane.vj_startups.services.live_notifications import dispatch_live_notifications
+from plane.vj_startups.services.issue_discord_hook import dispatch_issue_discord_notifications
 
 
 # =========== Issue Description Html Parsing and notification Functions ======================
@@ -674,6 +675,16 @@ def notifications(
                 workspace_slug=getattr(getattr(project, "workspace", None), "slug", None),
             )
             EmailNotificationLog.objects.bulk_create(bulk_email_logs, batch_size=100, ignore_conflicts=True)
+            dispatch_issue_discord_notifications(
+                issue=issue,
+                project=project,
+                actor=actor,
+                actor_id=actor_id,
+                issue_activities_created=issue_activities_created,
+                issue_subscribers=issue_subscribers,
+                comment_mentions=comment_mentions,
+                new_mentions=new_mentions,
+            )
         return
     except Exception as e:
         print(e)

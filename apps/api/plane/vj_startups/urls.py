@@ -41,6 +41,17 @@ from .views.notifications import (
     PushNotificationConfigEndpoint,
     NotificationDeviceTokenEndpoint,
 )
+from .views.discord import (
+    UserDiscordNotificationEndpoint,
+    UserDiscordLinkCodeEndpoint,
+    UserDiscordLinkUsernameEndpoint,
+    UserDiscordTestNotificationEndpoint,
+    InternalDiscordLinkEndpoint,
+    InternalDiscordUnlinkEndpoint,
+    InternalDiscordPreferencesEndpoint,
+    InternalDiscordWingChannelEndpoint,
+    InternalDiscordIssueActionEndpoint,
+)
 
 urlpatterns = [
     # Admin
@@ -120,4 +131,31 @@ urlpatterns = [
     # Live WebSocket & FCM Push Notifications
     path("notifications/push-config/", PushNotificationConfigEndpoint.as_view(), name="notifications-push-config"),
     path("notifications/push-tokens/", NotificationDeviceTokenEndpoint.as_view(), name="notifications-push-tokens"),
+
+    # Discord Notifications & Bot Bridge
+    path("users/me/discord/", UserDiscordNotificationEndpoint.as_view(), name="user-discord-settings"),
+    path("users/me/discord/link-code/", UserDiscordLinkCodeEndpoint.as_view(), name="user-discord-link-code"),
+    path(
+        "users/me/discord/link-username/",
+        UserDiscordLinkUsernameEndpoint.as_view(),
+        name="user-discord-link-username",
+    ),
+    path("users/me/discord/test/", UserDiscordTestNotificationEndpoint.as_view(), name="user-discord-test"),
+    path("internal/discord/link/", InternalDiscordLinkEndpoint.as_view(), name="internal-discord-link"),
+    path("internal/discord/unlink/", InternalDiscordUnlinkEndpoint.as_view(), name="internal-discord-unlink"),
+    path(
+        "internal/discord/preferences/",
+        InternalDiscordPreferencesEndpoint.as_view(),
+        name="internal-discord-preferences",
+    ),
+    path(
+        "internal/discord/wing-channel/",
+        InternalDiscordWingChannelEndpoint.as_view(),
+        name="internal-discord-wing-channel",
+    ),
+    path(
+        "internal/discord/issue-action/",
+        InternalDiscordIssueActionEndpoint.as_view(),
+        name="internal-discord-issue-action",
+    ),
 ]

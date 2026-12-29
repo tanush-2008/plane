@@ -16,6 +16,8 @@ class Wing(BaseModel):
         related_name="led_wings"
     )
     invited_emails = models.JSONField(default=list)
+    discord_channel_id = models.CharField(max_length=64, blank=True, default="")
+    discord_notifications_enabled = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = "Wing"

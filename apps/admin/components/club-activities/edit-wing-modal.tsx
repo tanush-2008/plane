@@ -15,6 +15,8 @@ export function EditWingModal({ isOpen, onClose, onSuccess, wing }: Props) {
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("");
   const [wingMasterEmail, setWingMasterEmail] = useState("");
+  const [discordChannelId, setDiscordChannelId] = useState("");
+  const [discordNotificationsEnabled, setDiscordNotificationsEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,6 +28,8 @@ export function EditWingModal({ isOpen, onClose, onSuccess, wing }: Props) {
       setDescription(wing.description || "");
       setColor(wing.color || "");
       setWingMasterEmail(""); // We don't have the email from the API, just the ID, so let them set a new one
+      setDiscordChannelId(wing.discord_channel_id || "");
+      setDiscordNotificationsEnabled(wing.discord_notifications_enabled ?? true);
       setInviteEmails("");
     }
   }, [wing]);
@@ -37,7 +41,12 @@ export function EditWingModal({ isOpen, onClose, onSuccess, wing }: Props) {
     setLoading(true);
     setError("");
     try {
-      const data: any = { description, color };
+      const data: any = {
+        description,
+        color,
+        discord_channel_id: discordChannelId.trim(),
+        discord_notifications_enabled: discordNotificationsEnabled,
+      };
       if (wingMasterEmail) data.wing_master_email = wingMasterEmail;
 
       await vjStartupsService.updateWing(wing.slug, data);
@@ -115,6 +124,24 @@ export function EditWingModal({ isOpen, onClose, onSuccess, wing }: Props) {
             <p className="mt-1 text-11 text-tertiary">
               Leave blank to keep current master. (Vision Wing Master gets Workspace Admin rights).
             </p>
+          </div>
+          <div>
+            <label className="mb-1 block text-12 font-medium text-tertiary">Discord Channel ID</label>
+            <input
+              type="text"
+              className="focus:border-primary font-mono w-full rounded border border-subtle bg-surface-2 px-3 py-2 text-13 outline-none"
+              placeholder="e.g. 1482354101931999425 (or use /setwingchannel in Discord)"
+              value={discordChannelId}
+              onChange={(e) => setDiscordChannelId(e.target.value)}
+            />
+            <label className="mt-2 flex cursor-pointer items-center gap-2 text-12 text-secondary">
+              <input
+                type="checkbox"
+                checked={discordNotificationsEnabled}
+                onChange={(e) => setDiscordNotificationsEnabled(e.target.checked)}
+              />
+              Enable Discord notifications in this wing channel
+            </label>
           </div>
 
           <div className="flex justify-end gap-3 pt-2">

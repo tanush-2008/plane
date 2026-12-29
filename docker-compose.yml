@@ -45,6 +45,12 @@ services:
     command: ./bin/docker-entrypoint-api.sh
     env_file:
       - ./apps/api/.env
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_BOT_INTERNAL_URL: ${DISCORD_BOT_INTERNAL_URL:-}
+      DISCORD_INTERNAL_TOKEN: ${DISCORD_INTERNAL_TOKEN:-}
+      DISCORD_BOT_NAME: ${DISCORD_BOT_NAME:-}
+      DISCORD_DEFAULT_CHANNEL_ID: ${DISCORD_DEFAULT_CHANNEL_ID:-}
     # backend 2 (vjstartups-main-website) runs on this same host - reach it
     # over the internal Docker network via VJ_MICROSERVICE_URL rather than
     # the public domain, which doesn't route /admin-api/* to it anyway.
@@ -67,6 +73,12 @@ services:
     command: ./bin/docker-entrypoint-worker.sh
     env_file:
       - ./apps/api/.env
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_BOT_INTERNAL_URL: ${DISCORD_BOT_INTERNAL_URL:-}
+      DISCORD_INTERNAL_TOKEN: ${DISCORD_INTERNAL_TOKEN:-}
+      DISCORD_BOT_NAME: ${DISCORD_BOT_NAME:-}
+      DISCORD_DEFAULT_CHANNEL_ID: ${DISCORD_DEFAULT_CHANNEL_ID:-}
     depends_on:
       - api
       - plane-db
@@ -178,6 +190,26 @@ services:
       - api
       - space
       - admin
+
+  discord-bot:
+    container_name: discord-bot
+    profiles:
+      - discord
+    build:
+      context: ./apps/discord-bot
+      dockerfile: Dockerfile
+    restart: always
+    environment:
+      DISCORD_TOKEN: ${DISCORD_TOKEN:-}
+      PLANE_API_URL: ${PLANE_API_URL:-http://api:8000}
+      DISCORD_INTERNAL_TOKEN: ${DISCORD_INTERNAL_TOKEN:-}
+      PUBLIC_SITE_INTERNAL_TOKEN: ${PUBLIC_SITE_INTERNAL_TOKEN:-}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      INTERNAL_API_PORT: ${INTERNAL_API_PORT:-8000}
+      LOG_CHANNEL_ID: ${LOG_CHANNEL_ID:-}
+      REMINDER_CHANNEL_ID: ${REMINDER_CHANNEL_ID:-}
+    depends_on:
+      - api
 
 volumes:
   pgdata:

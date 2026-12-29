@@ -169,6 +169,32 @@ jobs:
           sed -i "s|SPACE_BASE_URL=.*|SPACE_BASE_URL=\"${DOMAIN}\"|g" apps/api/.env
           sed -i "s|LIVE_BASE_URL=.*|LIVE_BASE_URL=\"${DOMAIN}\"|g" apps/api/.env
 
+          # Discord bot / notification integration (optional until GitHub secrets are configured)
+          DISCORD_TOKEN_VAL="${DISCORD_BOT_TOKEN:-${DISCORD_TOKEN:-}}"
+          if [ -n "${DISCORD_TOKEN_VAL}" ]; then
+            echo "DISCORD_BOT_TOKEN=\"${DISCORD_TOKEN_VAL}\"" >> apps/api/.env
+            echo "DISCORD_BOT_INTERNAL_URL=\"${DISCORD_BOT_INTERNAL_URL:-http://discord-bot:8000}\"" >> apps/api/.env
+            echo "DISCORD_INTERNAL_TOKEN=\"${DISCORD_INTERNAL_TOKEN}\"" >> apps/api/.env
+            echo "DISCORD_DEFAULT_CHANNEL_ID=\"${DISCORD_DEFAULT_CHANNEL_ID}\"" >> apps/api/.env
+            echo "DISCORD_BOT_NAME=\"${DISCORD_BOT_NAME:-VJ Startups Bot}\"" >> apps/api/.env
+
+            cat <<EOF >> .env
+          DISCORD_TOKEN=${DISCORD_TOKEN_VAL}
+          DISCORD_BOT_TOKEN=${DISCORD_TOKEN_VAL}
+          DISCORD_BOT_INTERNAL_URL=${DISCORD_BOT_INTERNAL_URL:-http://discord-bot:8000}
+          DISCORD_INTERNAL_TOKEN=${DISCORD_INTERNAL_TOKEN}
+          DISCORD_DEFAULT_CHANNEL_ID=${DISCORD_DEFAULT_CHANNEL_ID}
+          DISCORD_BOT_NAME=${DISCORD_BOT_NAME:-VJ Startups Bot}
+          PLANE_API_URL=http://api:8000
+          APP_BASE_URL=${DOMAIN}
+          INTERNAL_API_PORT=8000
+          LOG_CHANNEL_ID=${LOG_CHANNEL_ID}
+          REMINDER_CHANNEL_ID=${REMINDER_CHANNEL_ID}
+          EOF
+          else
+            echo "::warning::DISCORD_BOT_TOKEN / DISCORD_TOKEN secret is not set - skipping discord-bot container startup."
+          fi
+
           # Expose the Plane Proxy on port 8888 (since port 80 is heavily used)
           sed -i 's/LISTEN_HTTP_PORT=80/LISTEN_HTTP_PORT=8888/g' .env
           sed -i 's/LISTEN_HTTPS_PORT=443/LISTEN_HTTPS_PORT=8443/g' .env
@@ -216,6 +242,14 @@ jobs:
           FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
           FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
           FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_INTERNAL_TOKEN: ${{ secrets.DISCORD_INTERNAL_TOKEN }}
+          DISCORD_BOT_INTERNAL_URL: ${{ vars.DISCORD_BOT_INTERNAL_URL }}
+          DISCORD_DEFAULT_CHANNEL_ID: ${{ vars.DISCORD_DEFAULT_CHANNEL_ID }}
+          DISCORD_BOT_NAME: ${{ vars.DISCORD_BOT_NAME }}
+          LOG_CHANNEL_ID: ${{ vars.LOG_CHANNEL_ID }}
+          REMINDER_CHANNEL_ID: ${{ vars.REMINDER_CHANNEL_ID }}
 
       - name: Align the running database and message broker with the password secrets
         env:
@@ -267,9 +301,16 @@ jobs:
           EOF
           
       - name: Start Full Plane Stack
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
         run: |
           # The --build flag ensures the frontend and backend images are compiled locally on the server
-          docker compose up -d --build
+          if [ -n "${DISCORD_BOT_TOKEN:-${DISCORD_TOKEN:-}}" ]; then
+            docker compose --profile discord up -d --build
+          else
+            docker compose up -d --build
+          fi
           
       - name: Wait for Stack Initialization
         run: |

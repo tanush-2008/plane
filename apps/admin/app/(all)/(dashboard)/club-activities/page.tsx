@@ -75,6 +75,7 @@ function WingList() {
             <th className="px-6 py-3 font-medium">Name</th>
             <th className="px-6 py-3 font-medium">Slug</th>
             <th className="px-6 py-3 font-medium">Description</th>
+            <th className="px-6 py-3 font-medium">Discord Channel</th>
             <th className="px-6 py-3 font-medium">Color</th>
             <th className="px-6 py-3 text-right font-medium">Actions</th>
           </tr>
@@ -89,6 +90,15 @@ function WingList() {
               <td className="px-6 py-4 font-medium text-primary">{wing.name}</td>
               <td className="px-6 py-4 text-tertiary">{wing.slug}</td>
               <td className="max-w-xs truncate px-6 py-4 text-tertiary">{wing.description || "-"}</td>
+              <td className="font-mono px-6 py-4 text-12 text-tertiary">
+                {wing.discord_channel_id ? (
+                  <span className={wing.discord_notifications_enabled ? "text-primary" : "text-tertiary line-through"}>
+                    #{wing.discord_channel_id}
+                  </span>
+                ) : (
+                  <span>-</span>
+                )}
+              </td>
               <td className="px-6 py-4">
                 {wing.color ? (
                   <div className="flex items-center gap-2">
@@ -118,7 +128,7 @@ function WingList() {
           ))}
           {wings.length === 0 && (
             <tr>
-              <td colSpan={5} className="px-6 py-8 text-center text-tertiary">
+              <td colSpan={6} className="px-6 py-8 text-center text-tertiary">
                 No wings found.
               </td>
             </tr>

@@ -14,6 +14,7 @@ export function CreateWingModal({ isOpen, onClose, onSuccess }: Props) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("");
+  const [discordChannelId, setDiscordChannelId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -24,10 +25,16 @@ export function CreateWingModal({ isOpen, onClose, onSuccess }: Props) {
     setLoading(true);
     setError("");
     try {
-      await vjStartupsService.createWing({ name, description, color });
+      await vjStartupsService.createWing({
+        name,
+        description,
+        color,
+        discord_channel_id: discordChannelId.trim(),
+      });
       setName("");
       setDescription("");
       setColor("");
+      setDiscordChannelId("");
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -74,6 +81,16 @@ export function CreateWingModal({ isOpen, onClose, onSuccess }: Props) {
               placeholder="e.g. #FF5733"
               value={color}
               onChange={(e) => setColor(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-12 font-medium text-tertiary">Discord Channel ID (Optional)</label>
+            <input
+              type="text"
+              className="focus:border-primary font-mono w-full rounded border border-subtle bg-surface-2 px-3 py-2 text-13 outline-none"
+              placeholder="e.g. 1482354101931999425"
+              value={discordChannelId}
+              onChange={(e) => setDiscordChannelId(e.target.value)}
             />
           </div>
 

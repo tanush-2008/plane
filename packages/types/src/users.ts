@@ -189,6 +189,40 @@ export interface IUserEmailNotificationSettings {
   issue_completed: boolean;
 }
 
+export type TDiscordDeliveryMode = "wing_channel" | "dm" | "both";
+
+export interface IDiscordNotificationSettings {
+  is_linked: boolean;
+  discord_user_id: string | null;
+  discord_username: string;
+  is_enabled: boolean;
+  delivery_mode: TDiscordDeliveryMode;
+  notify_issue_assigned: boolean;
+  notify_issue_mention: boolean;
+  notify_issue_comment: boolean;
+  notify_issue_state_change: boolean;
+  notify_issue_completed: boolean;
+  notify_issue_property_change: boolean;
+  notify_invites_and_onboarding: boolean;
+  notify_reminders: boolean;
+  extra_preferences: Record<string, boolean>;
+  linked_at: string | null;
+  last_notified_at: string | null;
+  last_error: string;
+  bot_configured: boolean;
+  bot_name: string;
+  wing_name: string;
+  wing_channel_id: string;
+  wing_channel_configured: boolean;
+}
+
+export interface IDiscordLinkCodeResponse {
+  code: string;
+  command: string;
+  expires_at: string;
+  ttl_minutes: number;
+}
+
 export type TProfileViews = "assigned" | "created" | "subscribed";
 
 export type TPublicMember = {

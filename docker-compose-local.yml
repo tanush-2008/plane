@@ -77,6 +77,8 @@ services:
     command: ./bin/docker-entrypoint-api-local.sh
     env_file:
       - ./apps/api/.env
+    environment:
+      DISCORD_BOT_INTERNAL_URL: ${DISCORD_BOT_INTERNAL_URL:-http://discord-bot:8000}
     depends_on:
       - plane-db
       - plane-redis
@@ -98,6 +100,8 @@ services:
     command: ./bin/docker-entrypoint-worker.sh
     env_file:
       - ./apps/api/.env
+    environment:
+      DISCORD_BOT_INTERNAL_URL: ${DISCORD_BOT_INTERNAL_URL:-http://discord-bot:8000}
     depends_on:
       - api
       - plane-db
@@ -149,6 +153,8 @@ services:
       - dev_env
     env_file:
       - ./apps/discord-bot/.env
+    environment:
+      PLANE_API_URL: ${PLANE_API_URL:-http://api:8000}
     volumes:
       - ./apps/discord-bot:/app
     depends_on:

@@ -48,7 +48,7 @@ class ForgotPasswordEndpoint(APIView):
     throttle_classes = [AuthenticationThrottle]
 
     def post(self, request):
-        email = request.data.get("email")
+        email = (request.data.get("email") or "").strip().lower()
 
         # Check instance configuration
         instance = Instance.objects.first()
@@ -78,7 +78,7 @@ class ForgotPasswordEndpoint(APIView):
             return Response(exc.get_error_dict(), status=status.HTTP_400_BAD_REQUEST)
 
         # Get the user
-        user = User.objects.filter(email=email).first()
+        user = User.objects.filter(email__iexact=email).first()
         if user:
             # Get the reset token for user
             uidb64, token = generate_password_token(user=user)
