@@ -61,7 +61,8 @@ jobs:
           # direct pushes to master, so her fix to this exact block got
           # silently overwritten each time).
           cp apps/live/.env.example apps/live/.env
-          sed -i "s|API_BASE_URL=.*|API_BASE_URL=\"${DOMAIN}/api\"|g" apps/live/.env
+          sed -i "s|^PORT=.*|PORT=3000|g" apps/live/.env
+          sed -i "s|API_BASE_URL=.*|API_BASE_URL=\"http://api:8000\"|g" apps/live/.env
           sed -i "s|WEB_BASE_URL=.*|WEB_BASE_URL=\"${DOMAIN}\"|g" apps/live/.env
           sed -i "s|LIVE_BASE_URL=.*|LIVE_BASE_URL=\"${DOMAIN}\"|g" apps/live/.env
           sed -i "s|REDIS_HOST=.*|REDIS_HOST=plane-redis|g" apps/live/.env
