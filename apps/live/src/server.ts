@@ -23,6 +23,8 @@ import { env } from "@/env";
 import { HocusPocusServerManager } from "@/hocuspocus";
 // redis
 import { redisManager } from "@/redis";
+// services
+import { NotificationHub } from "@/services/notification-hub";
 
 export class Server {
   private app: Express;
@@ -43,6 +45,7 @@ export class Server {
     try {
       await redisManager.initialize();
       logger.info("SERVER: Redis setup completed");
+      await NotificationHub.getInstance().initialize();
       const manager = HocusPocusServerManager.getInstance();
       this.hocuspocusServer = await manager.initialize();
       logger.info("SERVER: HocusPocus setup completed");
@@ -109,6 +112,7 @@ export class Server {
       logger.info("SERVER: HocusPocus connections closed gracefully.");
     }
 
+    await NotificationHub.getInstance().close();
     await redisManager.disconnect();
     logger.info("SERVER: Redis connection closed gracefully.");
 

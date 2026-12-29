@@ -21,6 +21,7 @@ import type {
 // helpers
 import { convertToEpoch } from "@plane/utils";
 // services
+import type { TRealtimeNotificationEvent } from "@/services/workspace-notification.service";
 import workspaceNotificationService from "@/services/workspace-notification.service";
 // store
 import type { INotification } from "@/store/notifications/notification";
@@ -29,10 +30,14 @@ import type { CoreRootStore } from "@/store/root.store";
 
 type TNotificationLoader = ENotificationLoader | undefined;
 type TNotificationQueryParamType = ENotificationQueryParamType;
+export type TRealtimeConnectionState = "disconnected" | "connecting" | "connected";
+
+const MAX_DEDUPE_CACHE = 200;
 
 export interface IWorkspaceNotificationStore {
   // observables
   loader: TNotificationLoader;
+  realtimeConnectionState: TRealtimeConnectionState;
   unreadNotificationsCount: TUnreadNotificationsCount;
   notifications: Record<string, INotification>; // notification_id -> notification
   currentNotificationTab: TNotificationTab;
@@ -45,6 +50,8 @@ export interface IWorkspaceNotificationStore {
   notificationLiteByNotificationId: (notificationId: string | undefined) => TNotificationLite;
   // helper actions
   mutateNotifications: (notifications: TNotification[]) => void;
+  setRealtimeConnectionState: (state: TRealtimeConnectionState) => void;
+  handleRealtimeNotification: (event: TRealtimeNotificationEvent) => boolean;
   updateFilters: <T extends keyof TNotificationFilter>(key: T, value: TNotificationFilter[T]) => void;
   updateBulkFilters: (filters: Partial<TNotificationFilter>) => void;
   // actions
@@ -63,8 +70,10 @@ export interface IWorkspaceNotificationStore {
 export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
   // constants
   paginatedCount = 300;
+  private seenRealtimeIds = new Set<string>();
   // observables
   loader: TNotificationLoader = undefined;
+  realtimeConnectionState: TRealtimeConnectionState = "disconnected";
   unreadNotificationsCount: TUnreadNotificationsCount = {
     total_unread_notifications_count: 0,
     mention_unread_notifications_count: 0,
@@ -88,6 +97,7 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
     makeObservable(this, {
       // observables
       loader: observable.ref,
+      realtimeConnectionState: observable.ref,
       unreadNotificationsCount: observable,
       notifications: observable,
       currentNotificationTab: observable.ref,
@@ -99,6 +109,8 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
       setCurrentNotificationTab: action,
       setCurrentSelectedNotificationId: action,
       setUnreadNotificationsCount: action,
+      setRealtimeConnectionState: action,
+      handleRealtimeNotification: action,
       mutateNotifications: action,
       updateFilters: action,
       updateBulkFilters: action,
@@ -306,6 +318,45 @@ export class WorkspaceNotificationStore implements IWorkspaceNotificationStore {
       default:
         break;
     }
+  };
+
+  setRealtimeConnectionState = (state: TRealtimeConnectionState): void => {
+    set(this, "realtimeConnectionState", state);
+  };
+
+  /**
+   * Apply a live WebSocket/FCM notification update immediately without duplicating counts.
+   * Returns true if the event was unseen, false if already handled.
+   */
+  handleRealtimeNotification = (event: TRealtimeNotificationEvent): boolean => {
+    if (!event?.id || this.seenRealtimeIds.has(event.id)) {
+      return false;
+    }
+    this.seenRealtimeIds.add(event.id);
+    if (this.seenRealtimeIds.size > MAX_DEDUPE_CACHE) {
+      const oldest = this.seenRealtimeIds.values().next().value;
+      if (oldest) this.seenRealtimeIds.delete(oldest);
+    }
+
+    const activeWorkspace = this.store.workspaceRoot.currentWorkspace;
+    const activeSlug = this.store.router.workspaceSlug;
+    const matchesActiveWorkspace =
+      (event.workspace_id && activeWorkspace?.id === event.workspace_id) ||
+      (event.workspace_slug && activeSlug === event.workspace_slug);
+
+    if (matchesActiveWorkspace) {
+      update(this.unreadNotificationsCount, "total_unread_notifications_count", (count: number) => count + 1);
+      if (event.is_mentioned) {
+        update(this.unreadNotificationsCount, "mention_unread_notifications_count", (count: number) => count + 1);
+      }
+
+      const workspaceSlug = activeSlug || event.workspace_slug;
+      if (workspaceSlug && Object.keys(this.notifications).length > 0) {
+        this.getNotifications(workspaceSlug, undefined, ENotificationQueryParamType.INIT).catch(() => {});
+      }
+    }
+
+    return true;
   };
 
   /**

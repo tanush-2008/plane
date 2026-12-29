@@ -12,6 +12,7 @@ import { useTheme } from "next-themes";
 // helpers
 import { applyCustomTheme, clearCustomTheme } from "@plane/utils";
 // hooks
+import { useLiveNotifications } from "@/hooks/use-live-notifications";
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useRouterParams } from "@/hooks/store/use-router-params";
 import { useUserProfile } from "@/hooks/store/user";
@@ -30,6 +31,7 @@ function StoreWrapper(props: TStoreWrapper) {
   const { setQuery } = useRouterParams();
   const { sidebarCollapsed, toggleSidebar } = useAppTheme();
   const { data: userProfile } = useUserProfile();
+  useLiveNotifications(userProfile?.id);
   // Track if we've initialized theme from server (one-time only)
   const hasInitializedThemeRef = useRef(false);
   // Track current user to reset on logout/login

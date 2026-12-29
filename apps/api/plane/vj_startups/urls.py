@@ -37,6 +37,10 @@ from .views.public_auth import (
     PublicSiteUpsertUserEndpoint,
     InternalProvisionStartupEndpoint,
 )
+from .views.notifications import (
+    PushNotificationConfigEndpoint,
+    NotificationDeviceTokenEndpoint,
+)
 
 urlpatterns = [
     # Admin
@@ -112,4 +116,8 @@ urlpatterns = [
     path("showcase/startups/", ShowcaseStartupsEndpoint.as_view(), name="showcase-startups"),
     path("showcase/metrics/", ShowcaseMetricsEndpoint.as_view(), name="showcase-metrics"),
     path("showcase/members/", ShowcaseMembersEndpoint.as_view(), name="showcase-members"),
+
+    # Live WebSocket & FCM Push Notifications
+    path("notifications/push-config/", PushNotificationConfigEndpoint.as_view(), name="notifications-push-config"),
+    path("notifications/push-tokens/", NotificationDeviceTokenEndpoint.as_view(), name="notifications-push-tokens"),
 ]

@@ -6,7 +6,10 @@ college email domain, where backend 2 lives) - those belong in one place so a
 change of domain is a settings change, not a code change.
 """
 
+import base64
+import json
 import os
+from pathlib import Path
 
 from django.conf import settings
 from rest_framework import status
@@ -36,6 +39,9 @@ DEFAULT_WORKSPACE_ADMIN_WINGS = "*"
 # Plane roles, as stored on workspace and project members.
 ROLE_MEMBER = 15
 ROLE_ADMIN = 20
+
+# Redis pub/sub channel bridging Django notification tasks -> apps/live WebSockets.
+NOTIFICATIONS_REDIS_CHANNEL = "plane:notifications:live"
 
 
 class MicroserviceNotConfigured(APIException):
@@ -134,3 +140,63 @@ def require_microservice_base_url():
     if url is None:
         raise MicroserviceNotConfigured()
     return url
+
+
+def _load_service_account_json(raw):
+    text = (raw or "").strip()
+    if not text:
+        return None
+    if not text.startswith("{"):
+        try:
+            text = base64.b64decode(text).decode("utf-8")
+        except Exception:
+            return None
+    try:
+        parsed = json.loads(text)
+    except Exception:
+        return None
+    required = ("project_id", "client_email", "private_key")
+    if isinstance(parsed, dict) and all(parsed.get(k) for k in required):
+        return parsed
+    return None
+
+
+def fcm_service_account():
+    """Return parsed Firebase service account dict for FCM HTTP v1, or None when unconfigured."""
+    raw = os.environ.get("FIREBASE_SERVICE_ACCOUNT_JSON")
+    parsed = _load_service_account_json(raw)
+    if parsed:
+        return parsed
+    file_path = (os.environ.get("FIREBASE_SERVICE_ACCOUNT_FILE") or "").strip()
+    if file_path and Path(file_path).is_file():
+        return _load_service_account_json(Path(file_path).read_text(encoding="utf-8"))
+    return None
+
+
+def fcm_web_config():
+    """Public browser-safe Firebase Web Push config, env-gated until Firebase credentials are set."""
+    sa = fcm_service_account()
+    project_id = (os.environ.get("FIREBASE_PROJECT_ID") or (sa or {}).get("project_id") or "").strip()
+    api_key = (os.environ.get("FIREBASE_API_KEY") or "").strip()
+    default_auth = f"{project_id}.firebaseapp.com" if project_id else ""
+    auth_domain = (os.environ.get("FIREBASE_AUTH_DOMAIN") or default_auth).strip()
+    storage_bucket = (os.environ.get("FIREBASE_STORAGE_BUCKET") or "").strip()
+    sender_id = (os.environ.get("FIREBASE_MESSAGING_SENDER_ID") or "").strip()
+    app_id = (os.environ.get("FIREBASE_APP_ID") or "").strip()
+    vapid_key = (os.environ.get("FIREBASE_VAPID_KEY") or "").strip()
+    enabled = bool(sa and api_key and project_id and sender_id and app_id and vapid_key)
+    return {
+        "fcm_enabled": enabled,
+        "firebase_config": {
+            "apiKey": api_key,
+            "authDomain": auth_domain,
+            "projectId": project_id,
+            "storageBucket": storage_bucket,
+            "messagingSenderId": sender_id,
+            "appId": app_id,
+        }
+        if enabled
+        else None,
+        "vapid_key": vapid_key if enabled else None,
+        "service_worker_url": "/firebase-messaging-sw.js",
+    }

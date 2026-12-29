@@ -112,6 +112,18 @@ jobs:
           if [ -n "${VJ_WORKSPACE_SLUG}" ]; then
             echo "VJ_WORKSPACE_SLUG=\"${VJ_WORKSPACE_SLUG}\"" >> apps/api/.env
           fi
+          if [ -n "${FIREBASE_SERVICE_ACCOUNT_JSON}" ]; then
+            FB_SA_B64=$(printf '%s' "${FIREBASE_SERVICE_ACCOUNT_JSON}" | base64 | tr -d '\n')
+            echo "FIREBASE_SERVICE_ACCOUNT_JSON=\"${FB_SA_B64}\"" >> apps/api/.env
+          fi
+          for fb_var in FIREBASE_API_KEY FIREBASE_AUTH_DOMAIN FIREBASE_PROJECT_ID \
+                        FIREBASE_STORAGE_BUCKET FIREBASE_MESSAGING_SENDER_ID \
+                        FIREBASE_APP_ID FIREBASE_VAPID_KEY; do
+            val="${!fb_var:-}"
+            if [ -n "$val" ]; then
+              echo "${fb_var}=\"${val}\"" >> apps/api/.env
+            fi
+          done
           # apps/live also needs this same value to authenticate with the
           # api service - apps/live/.env was only just created fresh from
           # its own .env.example above (still holding that file's literal
@@ -195,6 +207,14 @@ jobs:
           VJ_PUBLIC_SITE_URL: ${{ vars.VJ_PUBLIC_SITE_URL }}
           VJ_INSTITUTIONAL_EMAIL_DOMAINS: ${{ vars.VJ_INSTITUTIONAL_EMAIL_DOMAINS }}
           VJ_WORKSPACE_SLUG: ${{ vars.VJ_WORKSPACE_SLUG }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ vars.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
 
       - name: Align the running database and message broker with the password secrets
         env:

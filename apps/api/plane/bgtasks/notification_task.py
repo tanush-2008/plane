@@ -30,6 +30,8 @@ from django.db.models import Subquery
 from celery import shared_task
 from bs4 import BeautifulSoup
 
+from plane.vj_startups.services.live_notifications import dispatch_live_notifications
+
 
 # =========== Issue Description Html Parsing and notification Functions ======================
 
@@ -666,7 +668,11 @@ def notifications(
                 removed_mention=removed_mention,
             )
             # Bulk create notifications
-            Notification.objects.bulk_create(bulk_notifications, batch_size=100)
+            created_notifications = Notification.objects.bulk_create(bulk_notifications, batch_size=100)
+            dispatch_live_notifications(
+                created_notifications,
+                workspace_slug=getattr(getattr(project, "workspace", None), "slug", None),
+            )
             EmailNotificationLog.objects.bulk_create(bulk_email_logs, batch_size=100, ignore_conflicts=True)
         return
     except Exception as e:

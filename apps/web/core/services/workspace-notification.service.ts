@@ -1,9 +1,3 @@
-/**
- * Copyright (c) 2023-present Plane Software, Inc. and contributors
- * SPDX-License-Identifier: AGPL-3.0-only
- * See the LICENSE file for details.
- */
-
 /* eslint-disable no-useless-catch */
 
 import { API_BASE_URL } from "@plane/constants";
@@ -13,9 +7,52 @@ import type {
   TNotification,
   TUnreadNotificationsCount,
 } from "@plane/types";
-// helpers
 // services
 import { APIService } from "@/services/api.service";
+
+export type TRealtimeNotificationEvent = {
+  type?: string;
+  id: string;
+  workspace_id?: string | null;
+  workspace_slug?: string | null;
+  project_id?: string | null;
+  receiver_id: string;
+  triggered_by_id?: string | null;
+  entity_identifier?: string | null;
+  entity_name?: string;
+  title?: string;
+  sender?: string;
+  is_mentioned?: boolean;
+  issue?: {
+    id?: string;
+    name?: string;
+    identifier?: string;
+    sequence_id?: number;
+    state_name?: string;
+    state_group?: string;
+  } | null;
+  url?: string;
+  created_at?: string;
+};
+
+export type TFirebaseWebConfig = {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket: string;
+  messagingSenderId: string;
+  appId: string;
+};
+
+export type TPushNotificationConfig = {
+  websocket_enabled: boolean;
+  websocket_path: string;
+  active_devices: number;
+  fcm_enabled: boolean;
+  firebase_config: TFirebaseWebConfig | null;
+  vapid_key: string | null;
+  service_worker_url: string;
+};
 
 export class WorkspaceNotificationService extends APIService {
   constructor() {
@@ -116,6 +153,22 @@ export class WorkspaceNotificationService extends APIService {
     } catch (error) {
       throw error;
     }
+  }
+
+  async fetchPushConfig(): Promise<TPushNotificationConfig> {
+    const { data } = await this.get("/api/vj-startups/notifications/push-config/");
+    return data;
+  }
+
+  async registerPushToken(token: string, deviceType = "web"): Promise<void> {
+    await this.post("/api/vj-startups/notifications/push-tokens/", {
+      token,
+      device_type: deviceType,
+    });
+  }
+
+  async unregisterPushToken(token?: string): Promise<void> {
+    await this.delete("/api/vj-startups/notifications/push-tokens/", token ? { token } : undefined);
   }
 }
 
